@@ -95,7 +95,8 @@ export async function apiFetch(endpoint, options = {}, allowRefresh = true) {
 
     const response = await fetch(`${API_BASE}${endpoint}`, {
         ...options,
-        headers
+        headers,
+        signal: options.signal || AbortSignal.timeout(65000)
     });
 
     if (response.status === 401 && allowRefresh && getStoredTokens().refreshToken) {
@@ -107,8 +108,12 @@ export async function apiFetch(endpoint, options = {}, allowRefresh = true) {
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.success === false) {
+        const fallbackMsg =
+            response.status === 404
+                ? "Backend API route not found. Please ensure the latest MERN backend is deployed/running."
+                : `Request failed (HTTP ${response.status}).`;
         const error = new Error(
-            data.error || data.message || `Request failed (HTTP ${response.status}).`
+            data.error || data.message || fallbackMsg
         );
         error.status = response.status;
         throw error;
