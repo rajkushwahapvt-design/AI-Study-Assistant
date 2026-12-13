@@ -131,20 +131,6 @@ npm --prefix backend install
 npm --prefix frontend install
 ```
 
-### 2. Configure Environment (`backend/.env`)
-Copy `backend/.env.example` to `backend/.env` and set:
-```env
-GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-3.5-flash-lite
-GEMINI_FALLBACK_MODEL=gemini-3.8-flash
-PORT=3000
-NODE_ENV=development
-MONGODB_URI=mongodb://127.0.0.1:27017/ai_study_assistant
-JWT_ACCESS_SECRET=your_64_char_random_hex_secret
-JWT_REFRESH_SECRET=your_different_64_char_random_hex_secret
-JWT_ACCESS_EXPIRES_IN=15m
-JWT_REFRESH_EXPIRES_IN=7d
-```
 
 ### 3. Run in Production Mode (Single Express Server)
 ```bash
