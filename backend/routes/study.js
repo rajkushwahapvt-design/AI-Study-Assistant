@@ -98,7 +98,7 @@ router.put("/progress", async (req, res, next) => {
         const progress = await StudyProgress.findOneAndUpdate(
             { userId: req.user.id },
             { $set: updateFields },
-            { new: true, upsert: true, setDefaultsOnInsert: true }
+            { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
         );
 
         return res.json({
@@ -126,7 +126,7 @@ router.delete("/progress", async (req, res, next) => {
                     quizScore: 0
                 }
             },
-            { new: true, upsert: true, setDefaultsOnInsert: true }
+            { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
         );
 
         return res.json({

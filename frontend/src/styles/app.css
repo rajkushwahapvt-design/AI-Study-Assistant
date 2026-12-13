@@ -2377,3 +2377,178 @@ body.light-mode .preset-pill.active {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* =========================
+   DEEP SUBJECT CHAPTER UI
+========================= */
+
+.subject-overview-text {
+    color: #cbd5e1;
+    line-height: 1.7;
+    margin-bottom: 18px;
+}
+
+.core-units-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 22px;
+}
+
+.unit-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(99, 102, 241, 0.16);
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    color: #c7d2fe;
+}
+
+.topic-card-summary {
+    color: #94a3b8 !important;
+    font-size: 13px !important;
+    margin: 6px 0 10px;
+    line-height: 1.45;
+}
+
+.topic-card-meta {
+    color: #818cf8;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.lesson-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.read-time-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+    margin-bottom: 10px;
+}
+
+.subtopics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    margin-top: 12px;
+}
+
+.subtopic-card {
+    padding: 16px;
+    border-radius: 12px;
+    background: #1e293b;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.subtopic-card h4 {
+    color: #a5b4fc;
+    margin-bottom: 8px;
+    font-size: 16px;
+}
+
+.subtopic-card p {
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+.deep-theory-box {
+    margin-top: 12px;
+    padding: 20px;
+    border-radius: 12px;
+    background: #0f172a;
+    border: 1px solid #334155;
+}
+
+.topic-example pre {
+    white-space: pre-wrap;
+    margin: 0;
+}
+
+.example-explanation {
+    margin-top: 10px;
+    color: #cbd5e1;
+}
+
+.tips-box {
+    margin-top: 12px;
+    padding: 16px 22px;
+    border-radius: 12px;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.tips-box ul {
+    padding-left: 18px;
+}
+
+.tips-box li {
+    margin: 6px 0;
+    color: #fde68a;
+}
+
+.practice-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.lesson-footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-top: 22px;
+}
+
+.lesson-footer-actions #complete-btn,
+.lesson-footer-actions .save-library-btn {
+    margin-top: 0;
+}
+
+body.light-mode .subject-overview-text,
+body.light-mode .example-explanation {
+    color: #334155;
+}
+
+body.light-mode .unit-pill {
+    color: #3730a3;
+    background: #e0e7ff;
+    border-color: #c7d2fe;
+}
+
+body.light-mode .subtopic-card,
+body.light-mode .deep-theory-box {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: #cbd5e1;
+}
+
+body.light-mode .subtopic-card h4 {
+    color: #4338ca;
+}
+
+body.light-mode .tips-box {
+    background: #fef3c7;
+    border-color: #f59e0b;
+}
+
+body.light-mode .tips-box li {
+    color: #92400e;
+}
+
+@media (max-width: 720px) {
+    .subtopics-grid {
+        grid-template-columns: 1fr;
+    }
+}

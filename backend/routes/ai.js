@@ -34,13 +34,38 @@ async function getCachedOrGenerate(cacheKey, refresh, producer) {
                 expiresAt: new Date(Date.now() + CACHE_TTL_MS)
             }
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: "after" }
     );
 
     return { data, fromCache: false };
 }
 
-// GENERATE SUBJECTS & TOPICS CURRICULUM FROM GEMINI
+function normalizeSubjectItem(subj, fallbackTitle = "") {
+    return {
+        key: String(subj.key || fallbackTitle || "CUSTOM").trim().toUpperCase().slice(0, 24),
+        title: String(subj.title || fallbackTitle || subj.key || "").trim(),
+        icon: String(subj.icon || "📚").slice(0, 6),
+        description: String(subj.description || "").trim(),
+        overview: String(subj.overview || subj.description || "").trim(),
+        coreUnits: Array.isArray(subj.coreUnits)
+            ? subj.coreUnits.map((u) => String(u).trim()).filter(Boolean).slice(0, 8)
+            : [],
+        topics: Array.isArray(subj.topics)
+            ? subj.topics
+                  .filter((t) => typeof t?.name === "string" && t.name.trim())
+                  .slice(0, 15)
+                  .map((t) => ({
+                      name: t.name.trim(),
+                      difficulty: ["Easy", "Medium", "Hard"].includes(t.difficulty)
+                          ? t.difficulty
+                          : "Medium",
+                      summary: String(t.summary || "").trim()
+                  }))
+            : []
+    };
+}
+
+// GENERATE SUBJECTS & DEEP TOPIC ROADMAPS FROM GEMINI
 router.post("/subjects", aiLimiter, async (req, res) => {
     try {
         const refresh = Boolean(req.body?.refresh);
@@ -50,25 +75,31 @@ router.post("/subjects", aiLimiter, async (req, res) => {
                 : "";
 
         if (customSubject) {
-            const cacheKey = `subject:custom:${customSubject.toLowerCase()}`;
+            const cacheKey = `subject:custom:v2:${customSubject.toLowerCase()}`;
             const { data, fromCache } = await getCachedOrGenerate(
                 cacheKey,
                 refresh,
                 async () => {
                     const prompt = `
-Generate a structured college-level computer science study curriculum for the subject "${customSubject}".
+Generate a comprehensive college-level computer science study curriculum for the subject "${customSubject}".
 Return ONLY valid JSON in this exact format:
 {
   "key": "${customSubject.toUpperCase().replace(/[^A-Z0-9]+/g, "_").slice(0, 20) || "CUSTOM"}",
   "title": "${customSubject}",
   "icon": "📘",
-  "description": "Concise 1-sentence description of the subject.",
+  "description": "Concise 1-sentence tagline.",
+  "overview": "Detailed 3-4 sentence overview explaining what ${customSubject} covers, why it matters, and how its modules connect.",
+  "coreUnits": ["Unit 1: Foundations", "Unit 2: Core Mechanisms", "Unit 3: Algorithms & Design", "Unit 4: Optimization & Real-World Systems"],
   "topics": [
-    { "name": "Topic 1", "difficulty": "Easy" }
+    {
+      "name": "Topic 1",
+      "difficulty": "Easy",
+      "summary": "1-sentence preview of what this topic teaches."
+    }
   ]
 }
 Rules:
-- Generate 8 to 10 essential topics ordered from foundational to advanced.
+- Generate 10 to 12 thorough, progressive topics from fundamentals to advanced exam concepts.
 - Each difficulty must be "Easy", "Medium", or "Hard".
 - Pick one relevant emoji for "icon".
 - Return ONLY JSON with no markdown outside JSON.
@@ -85,34 +116,20 @@ Rules:
                         throw new Error("AI generated an invalid subject structure.");
                     }
 
-                    return {
-                        key: String(parsed.key || customSubject).toUpperCase().slice(0, 24),
-                        title: parsed.title.trim(),
-                        icon: String(parsed.icon || "📘").slice(0, 6),
-                        description: parsed.description.trim(),
-                        topics: parsed.topics
-                            .filter((t) => typeof t?.name === "string" && t.name.trim())
-                            .slice(0, 12)
-                            .map((t) => ({
-                                name: t.name.trim(),
-                                difficulty: ["Easy", "Medium", "Hard"].includes(t.difficulty)
-                                    ? t.difficulty
-                                    : "Medium"
-                            }))
-                    };
+                    return normalizeSubjectItem(parsed, customSubject);
                 }
             );
 
             return res.json({ success: true, subject: data, cached: fromCache });
         }
 
-        const cacheKey = "subjects:core:v1";
+        const cacheKey = "subjects:core:v2";
         const { data, fromCache } = await getCachedOrGenerate(
             cacheKey,
             refresh,
             async () => {
                 const prompt = `
-Generate a structured B.Tech Computer Science curriculum covering these 6 core subjects: DSA, COA, DBMS, CN, OS, PYTHON.
+Generate a rich, comprehensive B.Tech Computer Science curriculum covering these 6 core subjects: DSA, COA, DBMS, CN, OS, PYTHON.
 Return ONLY valid JSON in this exact format:
 {
   "subjects": [
@@ -120,17 +137,23 @@ Return ONLY valid JSON in this exact format:
       "key": "DSA",
       "title": "Data Structures & Algorithms",
       "icon": "🧠",
-      "description": "Concise 1-sentence description.",
+      "description": "Concise 1-sentence tagline.",
+      "overview": "Detailed 3-4 sentence overview explaining the subject's scope, core architecture, and exam importance.",
+      "coreUnits": ["Unit 1", "Unit 2", "Unit 3", "Unit 4"],
       "topics": [
-        { "name": "Arrays", "difficulty": "Easy" }
+        {
+          "name": "Arrays & Sliding Window",
+          "difficulty": "Easy",
+          "summary": "1-sentence summary of what the student will master."
+        }
       ]
     }
   ]
 }
 Rules:
 - Include all 6 subjects with exact keys: "DSA", "COA", "DBMS", "CN", "OS", "PYTHON".
-- Include 8 to 10 important topics per subject ordered from basics to advanced.
-- Each difficulty must be "Easy", "Medium", or "Hard".
+- Include 10 to 12 thorough topics per subject covering all major university & interview syllabus chapters (e.g., for OS: OS Architecture & System Calls, Process Management & PCB, Threads & Concurrency, CPU Scheduling Algorithms, Process Synchronization & Semaphores, Deadlocks, Memory Management & Paging, Virtual Memory & Page Replacement, File Systems & Disk Scheduling, I/O Management & Protection).
+- Each topic must include "name", "difficulty" ("Easy"|"Medium"|"Hard"), and a helpful 1-sentence "summary".
 - Return ONLY JSON with no markdown outside JSON.
 `;
                 const { text } = await generateTextWithFallback(prompt);
@@ -140,22 +163,7 @@ Rules:
                     throw new Error("AI did not return a valid subjects list.");
                 }
 
-                return parsed.subjects.map((subj) => ({
-                    key: String(subj.key || "").trim().toUpperCase(),
-                    title: String(subj.title || subj.key || "").trim(),
-                    icon: String(subj.icon || "📚").slice(0, 6),
-                    description: String(subj.description || "").trim(),
-                    topics: Array.isArray(subj.topics)
-                        ? subj.topics
-                              .filter((t) => typeof t?.name === "string" && t.name.trim())
-                              .map((t) => ({
-                                  name: t.name.trim(),
-                                  difficulty: ["Easy", "Medium", "Hard"].includes(t.difficulty)
-                                      ? t.difficulty
-                                      : "Medium"
-                              }))
-                        : []
-                }));
+                return parsed.subjects.map((subj) => normalizeSubjectItem(subj));
             }
         );
 
@@ -167,7 +175,7 @@ Rules:
     }
 });
 
-// GENERATE FULL TOPIC LESSON + QUICK PRACTICE QUESTION FROM GEMINI
+// GENERATE DEEP, MULTI-SECTION TOPIC LESSON + 3 PRACTICE MCQS FROM GEMINI
 router.post("/topic-detail", aiLimiter, async (req, res) => {
     try {
         const subject =
@@ -183,57 +191,90 @@ router.post("/topic-detail", aiLimiter, async (req, res) => {
             });
         }
 
-        const cacheKey = `topic:${subject.toLowerCase()}:${topicName.toLowerCase()}`;
+        const cacheKey = `topic:v2:${subject.toLowerCase()}:${topicName.toLowerCase()}`;
         const { data, fromCache } = await getCachedOrGenerate(
             cacheKey,
             refresh,
             async () => {
                 const prompt = `
-You are an expert computer science professor.
-Create a concise, exam-ready study lesson for:
+You are an expert computer science professor writing an in-depth, complete textbook-style study chapter for college students preparing for exams and technical interviews.
+
 Subject: ${subject}
 Topic: ${topicName}
+
+Cover EVERYTHING inside this topic deeply — do NOT give a shallow 3-line summary. Explain architecture, internal mechanisms, algorithms/types, trade-offs, worked examples, real-world usage, and exam traps.
 
 Return ONLY valid JSON in this exact format:
 {
   "name": "${topicName}",
-  "difficulty": "Easy",
-  "description": "Clear 2-4 sentence explanation of the concept.",
-  "keyPoints": [
-    "Key point 1",
-    "Key point 2",
-    "Key point 3",
-    "Key point 4"
+  "difficulty": "Medium",
+  "estimatedReadTime": "8-10 min read",
+  "description": "Clear 3-4 sentence introduction explaining what ${topicName} is, why it exists, and what problem it solves.",
+  "detailedTheory": "Rich multi-section Markdown deep dive (use ### subheadings, bullet lists, comparison tables or ASCII flow if useful, step-by-step working, types/variants, edge cases, and formulas).",
+  "subtopics": [
+    {
+      "title": "Sub-concept 1 Name",
+      "explanation": "Detailed 3-5 sentence explanation of this sub-concept inside ${topicName}."
+    }
   ],
-  "example": "Short practical code snippet or real-world example",
-  "complexity": "Time/Space complexity or performance/architectural note",
-  "practice": {
-    "question": "One multiple-choice quick check question",
-    "options": ["Option A", "Option B", "Option C", "Option D"],
-    "answerIndex": 0,
-    "explanation": "Why this option is correct."
-  }
+  "keyPoints": [
+    "Exam-ready takeaway 1",
+    "Exam-ready takeaway 2"
+  ],
+  "example": "Detailed multi-line code snippet, trace table, or step-by-step numerical walkthrough",
+  "exampleExplanation": "Step-by-step explanation of how the example works.",
+  "complexity": "Detailed time/space complexity or system performance & overhead analysis",
+  "realWorldApplications": [
+    "Real-world system/industry application 1",
+    "Real-world system/industry application 2"
+  ],
+  "examTips": [
+    "Common mistake or exam/viva tip 1",
+    "Common mistake or exam/viva tip 2"
+  ],
+  "practice": [
+    {
+      "question": "Conceptual or numerical MCQ 1",
+      "options": ["Option A", "Option B", "Option C", "Option D"],
+      "answerIndex": 0,
+      "explanation": "Clear explanation of why the correct option is right."
+    }
+  ]
 }
 
 Rules:
 - difficulty must be "Easy", "Medium", or "Hard".
-- keyPoints must have 4 to 6 items.
-- practice.options must have exactly 4 distinct options.
-- practice.answerIndex must be 0, 1, 2, or 3.
-- Return ONLY JSON with no markdown outside JSON.
+- subtopics must contain 4 to 6 deep sub-concepts covering the internals of ${topicName}.
+- keyPoints must contain 6 to 8 crisp points.
+- realWorldApplications must contain 3 to 4 concrete applications.
+- examTips must contain 3 to 4 important exam/interview tips or common pitfalls.
+- practice MUST contain exactly 3 high-quality MCQs, each with 4 options and answerIndex (0..3).
+- Inside JSON strings, escape newlines properly (\\n). Return ONLY valid JSON with no text outside JSON.
 `;
                 const { text } = await generateTextWithFallback(prompt);
                 const parsed = extractJsonPayload(text);
 
+                const rawPractice = Array.isArray(parsed.practice)
+                    ? parsed.practice
+                    : parsed.practice
+                    ? [parsed.practice]
+                    : [];
+
+                const validPractice = rawPractice.filter(
+                    (q) =>
+                        q &&
+                        typeof q.question === "string" &&
+                        Array.isArray(q.options) &&
+                        q.options.length === 4 &&
+                        Number.isInteger(q.answerIndex) &&
+                        q.answerIndex >= 0 &&
+                        q.answerIndex <= 3
+                );
+
                 if (
                     typeof parsed.description !== "string" ||
                     !Array.isArray(parsed.keyPoints) ||
-                    !parsed.practice ||
-                    !Array.isArray(parsed.practice.options) ||
-                    parsed.practice.options.length !== 4 ||
-                    !Number.isInteger(parsed.practice.answerIndex) ||
-                    parsed.practice.answerIndex < 0 ||
-                    parsed.practice.answerIndex > 3
+                    validPractice.length === 0
                 ) {
                     throw new Error("AI generated an invalid topic lesson format.");
                 }
@@ -243,16 +284,50 @@ Rules:
                     difficulty: ["Easy", "Medium", "Hard"].includes(parsed.difficulty)
                         ? parsed.difficulty
                         : "Medium",
+                    estimatedReadTime: String(
+                        parsed.estimatedReadTime || "8 min read"
+                    ).trim(),
                     description: parsed.description.trim(),
-                    keyPoints: parsed.keyPoints.map((p) => String(p).trim()).filter(Boolean),
+                    detailedTheory: String(parsed.detailedTheory || "").trim(),
+                    subtopics: Array.isArray(parsed.subtopics)
+                        ? parsed.subtopics
+                              .filter(
+                                  (s) =>
+                                      s &&
+                                      typeof s.title === "string" &&
+                                      typeof s.explanation === "string"
+                              )
+                              .map((s) => ({
+                                  title: s.title.trim(),
+                                  explanation: s.explanation.trim()
+                              }))
+                        : [],
+                    keyPoints: parsed.keyPoints
+                        .map((p) => String(p).trim())
+                        .filter(Boolean),
                     example: String(parsed.example || "").trim(),
+                    exampleExplanation: String(
+                        parsed.exampleExplanation || ""
+                    ).trim(),
                     complexity: String(parsed.complexity || "N/A").trim(),
-                    practice: {
-                        question: String(parsed.practice.question).trim(),
-                        options: parsed.practice.options.map((o) => String(o).trim()),
-                        answerIndex: parsed.practice.answerIndex,
-                        explanation: String(parsed.practice.explanation || "").trim()
-                    }
+                    realWorldApplications: Array.isArray(
+                        parsed.realWorldApplications
+                    )
+                        ? parsed.realWorldApplications
+                              .map((a) => String(a).trim())
+                              .filter(Boolean)
+                        : [],
+                    examTips: Array.isArray(parsed.examTips)
+                        ? parsed.examTips
+                              .map((t) => String(t).trim())
+                              .filter(Boolean)
+                        : [],
+                    practice: validPractice.map((q) => ({
+                        question: q.question.trim(),
+                        options: q.options.map((o) => String(o).trim()),
+                        answerIndex: q.answerIndex,
+                        explanation: String(q.explanation || "").trim()
+                    }))
                 };
             }
         );
