@@ -249,34 +249,53 @@ Rules:
 - realWorldApplications must contain 3 to 4 concrete applications.
 - examTips must contain 3 to 4 important exam/interview tips or common pitfalls.
 - practice MUST contain exactly 3 high-quality MCQs, each with 4 options and answerIndex (0..3).
+- Do NOT use raw LaTeX backslashes or unescaped backslashes inside JSON strings; write math and code cleanly without invalid escape sequences.
 - Inside JSON strings, escape newlines properly (\\n). Return ONLY valid JSON with no text outside JSON.
 `;
-                const { text } = await generateTextWithFallback(prompt);
-                const parsed = extractJsonPayload(text);
+                let parsed = null;
+                let validPractice = [];
+                let lastErr = null;
 
-                const rawPractice = Array.isArray(parsed.practice)
-                    ? parsed.practice
-                    : parsed.practice
-                    ? [parsed.practice]
-                    : [];
+                for (let parseAttempt = 1; parseAttempt <= 2; parseAttempt++) {
+                    try {
+                        const { text } = await generateTextWithFallback(prompt);
+                        const candidate = extractJsonPayload(text);
 
-                const validPractice = rawPractice.filter(
-                    (q) =>
-                        q &&
-                        typeof q.question === "string" &&
-                        Array.isArray(q.options) &&
-                        q.options.length === 4 &&
-                        Number.isInteger(q.answerIndex) &&
-                        q.answerIndex >= 0 &&
-                        q.answerIndex <= 3
-                );
+                        const rawPractice = Array.isArray(candidate.practice)
+                            ? candidate.practice
+                            : candidate.practice
+                            ? [candidate.practice]
+                            : [];
 
-                if (
-                    typeof parsed.description !== "string" ||
-                    !Array.isArray(parsed.keyPoints) ||
-                    validPractice.length === 0
-                ) {
-                    throw new Error("AI generated an invalid topic lesson format.");
+                        const valid = rawPractice.filter(
+                            (q) =>
+                                q &&
+                                typeof q.question === "string" &&
+                                Array.isArray(q.options) &&
+                                q.options.length === 4 &&
+                                Number.isInteger(q.answerIndex) &&
+                                q.answerIndex >= 0 &&
+                                q.answerIndex <= 3
+                        );
+
+                        if (
+                            typeof candidate.description !== "string" ||
+                            !Array.isArray(candidate.keyPoints) ||
+                            valid.length === 0
+                        ) {
+                            throw new Error("AI generated an invalid topic lesson format.");
+                        }
+
+                        parsed = candidate;
+                        validPractice = valid;
+                        break;
+                    } catch (err) {
+                        lastErr = err;
+                    }
+                }
+
+                if (!parsed) {
+                    throw lastErr || new Error("Could not generate valid topic lesson.");
                 }
 
                 return {

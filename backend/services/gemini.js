@@ -121,10 +121,85 @@ export async function generateTextWithFallback(prompt) {
 }
 
 /**
- * Extract a JSON object from a Gemini text response (handles fenced code blocks or extra prose).
+ * Repair common LLM JSON formatting mistakes (unescaped backslashes like \s/\d/\'/LaTeX,
+ * literal newlines/tabs inside strings, and trailing commas).
+ */
+export function repairJsonString(input) {
+    let out = "";
+    let inString = false;
+
+    for (let i = 0; i < input.length; i++) {
+        const ch = input[i];
+
+        if (!inString) {
+            if (ch === '"') {
+                inString = true;
+                out += ch;
+                continue;
+            }
+            if (ch === ",") {
+                let j = i + 1;
+                while (j < input.length && /\s/.test(input[j])) j++;
+                if (input[j] === "}" || input[j] === "]") {
+                    continue;
+                }
+            }
+            out += ch;
+            continue;
+        }
+
+        if (ch === '"') {
+            inString = false;
+            out += ch;
+        } else if (ch === "\n") {
+            out += "\\n";
+        } else if (ch === "\r") {
+            out += "\\r";
+        } else if (ch === "\t") {
+            out += "\\t";
+        } else if (ch.charCodeAt(0) < 32) {
+            out += " ";
+        } else if (ch === "\\") {
+            const next = input[i + 1];
+            if (next === undefined) {
+                out += "\\\\";
+            } else if (
+                next === '"' ||
+                next === "\\" ||
+                next === "/" ||
+                next === "b" ||
+                next === "f" ||
+                next === "n" ||
+                next === "r" ||
+                next === "t"
+            ) {
+                out += "\\" + next;
+                i++;
+            } else if (
+                next === "u" &&
+                /^[0-9a-fA-F]{4}$/.test(input.slice(i + 2, i + 6))
+            ) {
+                out += input.slice(i, i + 6);
+                i += 5;
+            } else {
+                // Invalid escape sequence (e.g. \s, \d, \', C:\path, \frac) -> escape the backslash
+                out += "\\\\";
+            }
+        } else {
+            out += ch;
+        }
+    }
+
+    return out;
+}
+
+/**
+ * Extract and parse a JSON object from a Gemini text response.
  */
 export function extractJsonPayload(rawText) {
     const cleaned = String(rawText || "")
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/\s*```$/i, "")
         .replace(/```json/gi, "")
         .replace(/```/g, "")
         .trim();
@@ -132,11 +207,19 @@ export function extractJsonPayload(rawText) {
     try {
         return JSON.parse(cleaned);
     } catch {
-        const match = cleaned.match(/\{[\s\S]*\}/);
-        if (!match) {
-            throw new Error("Gemini response did not contain valid JSON.");
+        const firstBrace = cleaned.indexOf("{");
+        const lastBrace = cleaned.lastIndexOf("}");
+        const candidate =
+            firstBrace !== -1 && lastBrace > firstBrace
+                ? cleaned.slice(firstBrace, lastBrace + 1)
+                : cleaned;
+
+        try {
+            return JSON.parse(candidate);
+        } catch {
+            const repaired = repairJsonString(candidate);
+            return JSON.parse(repaired);
         }
-        return JSON.parse(match[0]);
     }
 }
 
