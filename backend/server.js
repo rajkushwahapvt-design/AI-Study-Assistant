@@ -36,6 +36,7 @@ if (!process.env.GEMINI_API_KEY) {
 }
 
 // Security headers & body parsing
+app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(helmetMiddleware);
 

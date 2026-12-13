@@ -11,17 +11,14 @@ export function getApiBaseUrl() {
     }
     if (typeof window !== "undefined") {
         const { hostname, port } = window.location;
-        if ((hostname === "localhost" || hostname === "127.0.0.1") && port === "5173") {
-            return "";
-        }
-        if ((hostname === "localhost" || hostname === "127.0.0.1") && port === "3000") {
-            return "";
-        }
-        if (hostname === "localhost" || hostname === "127.0.0.1") {
+        if ((hostname === "localhost" || hostname === "127.0.0.1") && port !== "5173" && port !== "3000") {
             return "http://localhost:3000";
         }
+        if (hostname.endsWith("github.io")) {
+            return "https://ai-study-assistant-23tf.onrender.com";
+        }
     }
-    return "https://ai-study-assistant-23tf.onrender.com";
+    return "";
 }
 
 const API_BASE = getApiBaseUrl();
