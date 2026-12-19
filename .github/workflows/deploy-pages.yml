@@ -35,7 +35,7 @@ jobs:
       - name: Build React production bundle for GitHub Pages
         working-directory: frontend
         env:
-          VITE_BASE_PATH: /AI-Study-Assistant/
+          VITE_BASE_PATH: /ai_study_assistant/
           VITE_API_URL: https://ai-study-assistant-23tf.onrender.com
         run: npm run build
 
