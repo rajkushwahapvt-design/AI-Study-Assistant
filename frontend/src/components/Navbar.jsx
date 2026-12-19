@@ -1,17 +1,18 @@
 import React, { useEffect, useState } from "react";
+import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const NAV_ITEMS = [
-    { href: "#dashboard", label: "Dashboard" },
-    { href: "#subjects", label: "Subjects" },
-    { href: "#quiz", label: "AI Quiz" },
-    { href: "#ai-tutor", label: "AI Tutor" },
-    { href: "#ai-notes", label: "AI Notes" },
-    { href: "#ai-flashcards", label: "Flashcards" },
-    { href: "#ai-planner", label: "Planner" },
-    { href: "#ai-summarizer", label: "Summarizer" },
-    { href: "#saved-library", label: "Library" },
-    { href: "#progress", label: "Progress" }
+    { to: "/", label: "Dashboard", end: true },
+    { to: "/subjects", label: "Subjects" },
+    { to: "/quiz", label: "AI Quiz" },
+    { to: "/tutor", label: "AI Tutor" },
+    { to: "/notes", label: "AI Notes" },
+    { to: "/flashcards", label: "Flashcards" },
+    { to: "/planner", label: "Planner" },
+    { to: "/summarizer", label: "Summarizer" },
+    { to: "/library", label: "Library" },
+    { to: "/progress", label: "Progress" }
 ];
 
 export default function Navbar() {
@@ -53,16 +54,22 @@ export default function Navbar() {
     return (
         <header>
             <nav aria-label="Primary Navigation">
-                <a href="#dashboard" className="logo" onClick={closeMenu}>
+                <Link to="/" className="logo" onClick={closeMenu}>
                     🤖 AI Study
-                </a>
+                </Link>
 
                 <div className={`nav-collapse ${menuOpen ? "open" : ""}`}>
                     <div className="nav-links">
                         {NAV_ITEMS.map((item) => (
-                            <a key={item.href} href={item.href} onClick={closeMenu}>
+                            <NavLink
+                                key={item.to}
+                                to={item.to}
+                                end={item.end}
+                                onClick={closeMenu}
+                                className={({ isActive }) => (isActive ? "nav-active" : "")}
+                            >
                                 {item.label}
-                            </a>
+                            </NavLink>
                         ))}
                     </div>
 

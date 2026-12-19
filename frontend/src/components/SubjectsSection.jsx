@@ -2,6 +2,15 @@ import React, { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { apiFetch } from "../services/api";
 import { renderSanitizedMarkdown } from "../utils/markdown";
+import PageHeader from "./PageHeader";
+
+const LESSON_TABS = [
+    { id: "overview", label: "🧩 Overview & Sub-Concepts" },
+    { id: "theory", label: "📘 Deep Notes" },
+    { id: "example", label: "💻 Example & Complexity" },
+    { id: "tips", label: "🎯 Applications & Tips" },
+    { id: "practice", label: "🧠 Quick Check" }
+];
 
 export default function SubjectsSection() {
     const {
@@ -14,11 +23,13 @@ export default function SubjectsSection() {
         progress,
         markTopicCompleted,
         saveLibraryItem,
+        openAuthModal,
         requireAuth
     } = useAuth();
 
     const [selectedSubjectKey, setSelectedSubjectKey] = useState("");
     const [activeTopic, setActiveTopic] = useState(null);
+    const [activeTab, setActiveTab] = useState("overview");
     const [topicLoading, setTopicLoading] = useState(false);
     const [topicError, setTopicError] = useState("");
     const [selectedOptions, setSelectedOptions] = useState({});
@@ -40,6 +51,7 @@ export default function SubjectsSection() {
         setSelectedOptions({});
         setPracticeResults({});
         setSaveLessonState("idle");
+        setActiveTab("overview");
 
         try {
             const data = await apiFetch("/api/ai/topic-detail", {
@@ -147,15 +159,12 @@ export default function SubjectsSection() {
         : [];
 
     return (
-        <section className="subjects" id="subjects">
-            <div className="section-heading">
-                <span>AI CURRICULUM</span>
-                <h2>Your Subjects</h2>
-                <p>
-                    Explore complete subject roadmaps, in-depth chapters, internal
-                    mechanisms, worked examples, and practice MCQs from Google Gemini.
-                </p>
-            </div>
+        <section className="page-shell">
+            <PageHeader
+                badge="GEMINI AI CURRICULUM"
+                title="📚 AI Subjects & Deep Chapters"
+                subtitle="Browse core CS subjects or generate custom roadmaps with tabbed interactive chapters."
+            />
 
             {isAuthenticated && (
                 <div className="subjects-toolbar">
@@ -196,16 +205,24 @@ export default function SubjectsSection() {
                         <h3>Sign in to load your Gemini AI Subjects</h3>
                         <p>
                             Once signed in, Google Gemini generates complete subject roadmaps
-                            and deep study chapters on demand.
+                            and interactive study chapters on demand.
                         </p>
+                        <button
+                            type="button"
+                            className="primary-btn auth-banner-btn"
+                            style={{ marginTop: "16px" }}
+                            onClick={() => openAuthModal("login")}
+                        >
+                            Sign In to Continue →
+                        </button>
                     </div>
                 </div>
             ) : subjectsLoading && subjects.length === 0 ? (
                 <div className="subject-content">
                     <div className="empty-state">
                         <div>🤖</div>
-                        <h3>Generating Deep Curriculum from Google Gemini...</h3>
-                        <p>Preparing comprehensive subjects and topics for your study session.</p>
+                        <h3>Generating Curriculum from Google Gemini...</h3>
+                        <p>Preparing subjects and topics for your study workspace.</p>
                     </div>
                 </div>
             ) : (
@@ -236,10 +253,10 @@ export default function SubjectsSection() {
                         {topicLoading ? (
                             <div className="empty-state">
                                 <div>🤖</div>
-                                <h3>Generating Deep Study Chapter...</h3>
+                                <h3>Building Interactive Lesson...</h3>
                                 <p>
-                                    Building full theory, internal concepts, real-world examples,
-                                    and practice questions via Google Gemini.
+                                    Preparing sub-concepts, deep notes, examples, and practice MCQs via
+                                    Google Gemini.
                                 </p>
                             </div>
                         ) : topicError ? (
@@ -264,7 +281,7 @@ export default function SubjectsSection() {
                                             )
                                         }
                                     >
-                                        🔄 Regenerate Deep Lesson
+                                        🔄 Regenerate Lesson
                                     </button>
                                 </div>
 
@@ -278,141 +295,177 @@ export default function SubjectsSection() {
                                     )}
                                 </div>
 
-                                <h3>📖 Introduction</h3>
-                                <p>{activeTopic.description}</p>
+                                {/* INTERACTIVE LESSON TABS (Website UI instead of long PDF scroll) */}
+                                <div className="lesson-tabs-bar" role="tablist">
+                                    {LESSON_TABS.map((tab) => (
+                                        <button
+                                            key={tab.id}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={activeTab === tab.id}
+                                            className={`lesson-tab-btn ${
+                                                activeTab === tab.id ? "active" : ""
+                                            }`}
+                                            onClick={() => setActiveTab(tab.id)}
+                                        >
+                                            {tab.label}
+                                        </button>
+                                    ))}
+                                </div>
 
-                                {activeTopic.subtopics?.length > 0 && (
-                                    <>
-                                        <h3>🧩 Inside {activeTopic.name} (Core Sub-Concepts)</h3>
-                                        <div className="subtopics-grid">
-                                            {activeTopic.subtopics.map((sub, idx) => (
-                                                <div key={idx} className="subtopic-card">
-                                                    <h4>
-                                                        {idx + 1}. {sub.title}
-                                                    </h4>
-                                                    <p>{sub.explanation}</p>
+                                {activeTab === "overview" && (
+                                    <div className="lesson-tab-panel">
+                                        <h3>📖 Introduction</h3>
+                                        <p>{activeTopic.description}</p>
+
+                                        {activeTopic.subtopics?.length > 0 && (
+                                            <>
+                                                <h3>🧩 Inside {activeTopic.name}</h3>
+                                                <div className="subtopics-grid">
+                                                    {activeTopic.subtopics.map((sub, idx) => (
+                                                        <div key={idx} className="subtopic-card">
+                                                            <h4>
+                                                                {idx + 1}. {sub.title}
+                                                            </h4>
+                                                            <p>{sub.explanation}</p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </>
+                                        )}
+
+                                        <h3>💡 Key Exam Takeaways</h3>
+                                        <div className="key-points">
+                                            {activeTopic.keyPoints.map((point, idx) => (
+                                                <div key={idx} className="key-point">
+                                                    ✓ {point}
                                                 </div>
                                             ))}
                                         </div>
-                                    </>
+                                    </div>
                                 )}
 
-                                {activeTopic.detailedTheory && (
-                                    <>
+                                {activeTab === "theory" && (
+                                    <div className="lesson-tab-panel">
                                         <h3>📘 Complete Study Notes &amp; Architecture</h3>
                                         <div
                                             className="deep-theory-box ai-response"
                                             dangerouslySetInnerHTML={{
                                                 __html: renderSanitizedMarkdown(
-                                                    activeTopic.detailedTheory
+                                                    activeTopic.detailedTheory || activeTopic.description
                                                 )
                                             }}
                                         />
-                                    </>
+                                    </div>
                                 )}
 
-                                <h3>💡 Key Exam Takeaways</h3>
-                                <div className="key-points">
-                                    {activeTopic.keyPoints.map((point, idx) => (
-                                        <div key={idx} className="key-point">
-                                            ✓ {point}
-                                        </div>
-                                    ))}
-                                </div>
-
-                                {activeTopic.example && (
-                                    <>
-                                        <h3>💻 Worked Example / Code</h3>
-                                        <div className="topic-example">
-                                            <pre>
-                                                <code>{activeTopic.example}</code>
-                                            </pre>
-                                        </div>
-                                        {activeTopic.exampleExplanation && (
-                                            <p className="example-explanation">
-                                                {activeTopic.exampleExplanation}
-                                            </p>
+                                {activeTab === "example" && (
+                                    <div className="lesson-tab-panel">
+                                        {activeTopic.example && (
+                                            <>
+                                                <h3>💻 Worked Example / Code</h3>
+                                                <div className="topic-example">
+                                                    <pre>
+                                                        <code>{activeTopic.example}</code>
+                                                    </pre>
+                                                </div>
+                                                {activeTopic.exampleExplanation && (
+                                                    <p className="example-explanation">
+                                                        {activeTopic.exampleExplanation}
+                                                    </p>
+                                                )}
+                                            </>
                                         )}
-                                    </>
+                                        <h3>⏱ Complexity &amp; Performance</h3>
+                                        <p>{activeTopic.complexity}</p>
+                                    </div>
                                 )}
 
-                                <h3>⏱ Complexity &amp; Performance</h3>
-                                <p>{activeTopic.complexity}</p>
+                                {activeTab === "tips" && (
+                                    <div className="lesson-tab-panel">
+                                        {activeTopic.realWorldApplications?.length > 0 && (
+                                            <>
+                                                <h3>🌍 Real-World Applications</h3>
+                                                <div className="key-points">
+                                                    {activeTopic.realWorldApplications.map(
+                                                        (app, idx) => (
+                                                            <div key={idx} className="key-point">
+                                                                🚀 {app}
+                                                            </div>
+                                                        )
+                                                    )}
+                                                </div>
+                                            </>
+                                        )}
 
-                                {activeTopic.realWorldApplications?.length > 0 && (
-                                    <>
-                                        <h3>🌍 Real-World Applications</h3>
-                                        <div className="key-points">
-                                            {activeTopic.realWorldApplications.map((app, idx) => (
-                                                <div key={idx} className="key-point">
-                                                    🚀 {app}
+                                        {activeTopic.examTips?.length > 0 && (
+                                            <>
+                                                <h3>🎯 Exam &amp; Interview Tips</h3>
+                                                <div className="tips-box">
+                                                    <ul>
+                                                        {activeTopic.examTips.map((tip, idx) => (
+                                                            <li key={idx}>{tip}</li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+
+                                {activeTab === "practice" && (
+                                    <div className="lesson-tab-panel">
+                                        <h3>🧠 Quick Check ({practiceList.length} Questions)</h3>
+                                        <div className="practice-stack">
+                                            {practiceList.map((qObj, qIdx) => (
+                                                <div key={qIdx} className="practice-box">
+                                                    <p className="practice-question">
+                                                        Q{qIdx + 1}. {qObj.question}
+                                                    </p>
+                                                    <div className="practice-options">
+                                                        {qObj.options.map((option, optIdx) => (
+                                                            <label key={optIdx}>
+                                                                <input
+                                                                    type="radio"
+                                                                    name={`topic-practice-${qIdx}`}
+                                                                    checked={
+                                                                        selectedOptions[qIdx] ===
+                                                                        optIdx
+                                                                    }
+                                                                    onChange={() =>
+                                                                        setSelectedOptions((prev) => ({
+                                                                            ...prev,
+                                                                            [qIdx]: optIdx
+                                                                        }))
+                                                                    }
+                                                                />
+                                                                {option}
+                                                            </label>
+                                                        ))}
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        className="check-answer-btn"
+                                                        onClick={() => handleCheckPractice(qIdx, qObj)}
+                                                    >
+                                                        Check Answer
+                                                    </button>
+                                                    {practiceResults[qIdx] && (
+                                                        <p
+                                                            className={`practice-result ${
+                                                                practiceResults[qIdx].correct
+                                                                    ? "correct"
+                                                                    : "wrong"
+                                                            }`}
+                                                        >
+                                                            {practiceResults[qIdx].text}
+                                                        </p>
+                                                    )}
                                                 </div>
                                             ))}
                                         </div>
-                                    </>
+                                    </div>
                                 )}
-
-                                {activeTopic.examTips?.length > 0 && (
-                                    <>
-                                        <h3>🎯 Exam &amp; Interview Tips</h3>
-                                        <div className="tips-box">
-                                            <ul>
-                                                {activeTopic.examTips.map((tip, idx) => (
-                                                    <li key={idx}>{tip}</li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    </>
-                                )}
-
-                                <h3>🧠 Quick Check ({practiceList.length} Questions)</h3>
-                                <div className="practice-stack">
-                                    {practiceList.map((qObj, qIdx) => (
-                                        <div key={qIdx} className="practice-box">
-                                            <p className="practice-question">
-                                                Q{qIdx + 1}. {qObj.question}
-                                            </p>
-                                            <div className="practice-options">
-                                                {qObj.options.map((option, optIdx) => (
-                                                    <label key={optIdx}>
-                                                        <input
-                                                            type="radio"
-                                                            name={`topic-practice-${qIdx}`}
-                                                            checked={
-                                                                selectedOptions[qIdx] === optIdx
-                                                            }
-                                                            onChange={() =>
-                                                                setSelectedOptions((prev) => ({
-                                                                    ...prev,
-                                                                    [qIdx]: optIdx
-                                                                }))
-                                                            }
-                                                        />
-                                                        {option}
-                                                    </label>
-                                                ))}
-                                            </div>
-                                            <button
-                                                type="button"
-                                                className="check-answer-btn"
-                                                onClick={() => handleCheckPractice(qIdx, qObj)}
-                                            >
-                                                Check Answer
-                                            </button>
-                                            {practiceResults[qIdx] && (
-                                                <p
-                                                    className={`practice-result ${
-                                                        practiceResults[qIdx].correct
-                                                            ? "correct"
-                                                            : "wrong"
-                                                    }`}
-                                                >
-                                                    {practiceResults[qIdx].text}
-                                                </p>
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
 
                                 <div className="lesson-footer-actions">
                                     {(() => {
@@ -463,12 +516,13 @@ export default function SubjectsSection() {
                                     </div>
                                 )}
 
-                                <h3>📚 Complete Topic Roadmap ({selectedSubject.topics.length} Chapters)</h3>
+                                <h3>
+                                    📚 Complete Topic Roadmap ({selectedSubject.topics.length} Chapters)
+                                </h3>
                                 <div className="topic-list">
                                     {selectedSubject.topics.map((topic, idx) => {
                                         const topicId = `${selectedSubject.key}-${topic.name}`;
-                                        const isDone =
-                                            progress.completedTopics.includes(topicId);
+                                        const isDone = progress.completedTopics.includes(topicId);
                                         return (
                                             <div
                                                 key={idx}
@@ -485,7 +539,7 @@ export default function SubjectsSection() {
                                                 )}
                                                 <p className="topic-card-meta">
                                                     {topic.difficulty} •{" "}
-                                                    {isDone ? "✓ Completed" : "Read Deep Chapter →"}
+                                                    {isDone ? "✓ Completed" : "Open Interactive Chapter →"}
                                                 </p>
                                             </div>
                                         );
@@ -495,10 +549,10 @@ export default function SubjectsSection() {
                         ) : (
                             <div className="empty-state">
                                 <div>📚</div>
-                                <h3>Select a subject</h3>
+                                <h3>Select a subject card above</h3>
                                 <p>
-                                    Choose any subject card above to view its full syllabus roadmap
-                                    and open complete multi-section study chapters.
+                                    Choose any subject to browse its syllabus roadmap and open tabbed
+                                    interactive study chapters.
                                 </p>
                             </div>
                         )}

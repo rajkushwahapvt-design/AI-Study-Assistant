@@ -1,16 +1,29 @@
 import React from "react";
 import { useAuth } from "../context/AuthContext";
+import PageHeader from "./PageHeader";
 
 export default function ProgressSection() {
     const { isAuthenticated, subjects, progress, resetProgress, requireAuth } = useAuth();
 
     const validIds = new Set();
     let total = 0;
-    subjects.forEach((subj) => {
-        (subj.topics || []).forEach((t) => {
+    const subjectStats = subjects.map((subj) => {
+        const topics = subj.topics || [];
+        const done = topics.filter((t) =>
+            progress.completedTopics.includes(`${subj.key}-${t.name}`)
+        ).length;
+        topics.forEach((t) => {
             total += 1;
             validIds.add(`${subj.key}-${t.name}`);
         });
+        return {
+            key: subj.key,
+            icon: subj.icon || "📘",
+            title: subj.title,
+            done,
+            total: topics.length,
+            pct: topics.length > 0 ? Math.round((done / topics.length) * 100) : 0
+        };
     });
 
     const completed =
@@ -27,24 +40,21 @@ export default function ProgressSection() {
     }
 
     return (
-        <section className="progress" id="progress">
-            <div className="section-heading">
-                <span>YOUR JOURNEY</span>
-                <h2>Your Progress 📈</h2>
-                <p>Synced securely with your MongoDB student profile.</p>
-            </div>
+        <section className="page-shell">
+            <PageHeader
+                badge="MONGODB ANALYTICS"
+                title="📈 Your Progress & Mastery"
+                subtitle="Per-subject completion breakdown, study streak, and latest quiz score synced with MongoDB."
+            />
 
-            <div className="progress-container">
+            <div className="progress-container" style={{ maxWidth: "1000px" }}>
                 <div className="progress-header">
-                    <h3>Overall Progress</h3>
+                    <h3>Overall Curriculum Mastery</h3>
                     <strong>{percentage}%</strong>
                 </div>
 
                 <div className="progress-bar">
-                    <div
-                        className="progress-fill"
-                        style={{ width: `${percentage}%` }}
-                    />
+                    <div className="progress-fill" style={{ width: `${percentage}%` }} />
                 </div>
 
                 <p id="progress-text">
@@ -54,7 +64,14 @@ export default function ProgressSection() {
                 </p>
             </div>
 
-            <div className="progress-stats">
+            <div className="progress-stats" style={{ maxWidth: "1000px" }}>
+                <div className="progress-box">
+                    <span>🔥</span>
+                    <p>Study Streak</p>
+                    <h3>
+                        {progress.streak} Day{progress.streak === 1 ? "" : "s"}
+                    </h3>
+                </div>
                 <div className="progress-box">
                     <span>✅</span>
                     <p>Completed</p>
@@ -71,6 +88,30 @@ export default function ProgressSection() {
                     <h3>{progress.quizScore}%</h3>
                 </div>
             </div>
+
+            {isAuthenticated && subjectStats.length > 0 && (
+                <div className="subject-progress-grid">
+                    {subjectStats.map((s) => (
+                        <div key={s.key} className="subject-progress-card">
+                            <div className="subject-progress-head">
+                                <span>
+                                    {s.icon} <strong>{s.key}</strong> — {s.title}
+                                </span>
+                                <strong>{s.pct}%</strong>
+                            </div>
+                            <div className="mini-progress-track">
+                                <div
+                                    className="mini-progress-fill"
+                                    style={{ width: `${s.pct}%` }}
+                                />
+                            </div>
+                            <small>
+                                {s.done} / {s.total} topics completed
+                            </small>
+                        </div>
+                    ))}
+                </div>
+            )}
 
             {isAuthenticated && (
                 <button id="reset-progress" type="button" onClick={handleReset}>

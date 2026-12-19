@@ -1,16 +1,18 @@
 import React from "react";
+import { Link } from "react-router-dom";
 
 export default function Footer() {
     return (
         <footer>
             <div className="footer-logo">🤖 AI Study Assistant</div>
-            <p>Full-Stack MERN Platform powered by Google Gemini AI.</p>
+            <p>Full-Stack Multi-Page MERN Platform powered by Google Gemini AI.</p>
             <div className="footer-links">
-                <a href="#dashboard">Dashboard</a>
-                <a href="#subjects">Subjects</a>
-                <a href="#quiz">AI Quiz</a>
-                <a href="#saved-library">Library</a>
-                <a href="#progress">Progress</a>
+                <Link to="/">Dashboard</Link>
+                <Link to="/subjects">Subjects</Link>
+                <Link to="/quiz">AI Quiz</Link>
+                <Link to="/planner">Planner</Link>
+                <Link to="/library">Library</Link>
+                <Link to="/progress">Progress</Link>
             </div>
             <p className="copyright">© 2026 AI Study Assistant</p>
         </footer>

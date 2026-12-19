@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { apiFetch } from "../services/api";
+import PageHeader from "./PageHeader";
 
 export default function AIFlashcardsSection() {
     const { subjects, requireAuth } = useAuth();
@@ -17,6 +18,8 @@ export default function AIFlashcardsSection() {
         subjects.length > 0
             ? subjects.map((s) => s.key)
             : ["DSA", "DBMS", "OS", "CN", "COA", "PYTHON"];
+
+    const sampleTopics = ["Hashing", "Paging & Segmentation", "B-Trees", "HTTP vs HTTPS"];
 
     async function handleGenerate(e) {
         e.preventDefault();
@@ -41,7 +44,7 @@ export default function AIFlashcardsSection() {
             setCards(data.flashcards || []);
             setIndex(0);
             setFlipped(false);
-            setStatus(`${(data.flashcards || []).length} flashcards generated!`);
+            setStatus(`${(data.flashcards || []).length} flashcards ready!`);
         } catch (err) {
             setStatus(err.message);
         } finally {
@@ -52,14 +55,15 @@ export default function AIFlashcardsSection() {
     const currentCard = cards[index];
 
     return (
-        <section id="ai-flashcards" className="ai-tutor-section">
-            <div className="section-heading">
-                <h2>🃏 AI Flashcards</h2>
-                <p>Learn faster with Gemini-generated question &amp; answer cards.</p>
-            </div>
+        <section className="page-shell">
+            <PageHeader
+                badge="ACTIVE RECALL DECK"
+                title="🃏 AI Flashcards"
+                subtitle="Generate 3–20 interactive question & answer cards for fast revision."
+            />
 
-            <div className="ai-tutor-card">
-                <form onSubmit={handleGenerate}>
+            <div className="workspace-split">
+                <form className="ai-tutor-card workspace-form" onSubmit={handleGenerate}>
                     <label htmlFor="flashcard-subject">Select Subject</label>
                     <select
                         id="flashcard-subject"
@@ -82,6 +86,20 @@ export default function AIFlashcardsSection() {
                         placeholder="Example: Hashing"
                     />
 
+                    <div className="starter-chips">
+                        <span>Quick Topics:</span>
+                        {sampleTopics.map((item) => (
+                            <button
+                                key={item}
+                                type="button"
+                                className="starter-chip"
+                                onClick={() => setTopic(item)}
+                            >
+                                {item}
+                            </button>
+                        ))}
+                    </div>
+
                     <label htmlFor="flashcard-count">Number of Flashcards (3–20)</label>
                     <input
                         id="flashcard-count"
@@ -92,28 +110,49 @@ export default function AIFlashcardsSection() {
                         onChange={(e) => setCardCount(e.target.value)}
                     />
 
-                    <button type="submit" className="ai-action-btn" disabled={loading}>
-                        {loading ? "Generating..." : "Generate Flashcards"}
+                    <button type="submit" className="ai-action-btn full-width" disabled={loading}>
+                        {loading ? "Generating Deck..." : "Generate Flashcard Deck →"}
                     </button>
+
+                    <p className="ai-status" aria-live="polite">
+                        {status}
+                    </p>
                 </form>
 
-                <p className="ai-status" aria-live="polite">
-                    {status}
-                </p>
-
-                {currentCard && (
-                    <div id="flashcard-container">
-                        <div className="flashcard">
+                <div className="workspace-output-panel">
+                    {loading ? (
+                        <div className="workspace-placeholder">
+                            <div className="pulse-icon">🃏</div>
+                            <h3>Creating Your Flashcard Deck...</h3>
+                            <p>Google Gemini is building active-recall Q&amp;A cards.</p>
+                        </div>
+                    ) : !currentCard ? (
+                        <div className="workspace-placeholder">
+                            <div className="placeholder-emoji">🗂️</div>
+                            <h3>Interactive Flashcard Stage</h3>
                             <p>
-                                Card {index + 1} / {cards.length}
+                                Choose a subject and topic on the left to generate a flip-card deck.
                             </p>
-                            <div
-                                className="flashcard-content"
-                                onClick={() => setFlipped((prev) => !prev)}
-                            >
-                                <h3>{flipped ? "Answer" : "Question"}</h3>
-                                <p>{flipped ? currentCard.answer : currentCard.question}</p>
-                                <small>Click card to flip</small>
+                        </div>
+                    ) : (
+                        <div id="flashcard-container" style={{ marginTop: 0 }}>
+                            <div className="mini-progress-track" style={{ marginBottom: "16px" }}>
+                                <div
+                                    className="mini-progress-fill"
+                                    style={{
+                                        width: `${Math.round(((index + 1) / cards.length) * 100)}%`
+                                    }}
+                                />
+                            </div>
+                            <div className="flashcard" onClick={() => setFlipped((prev) => !prev)}>
+                                <p>
+                                    Card {index + 1} / {cards.length}
+                                </p>
+                                <div className="flashcard-content">
+                                    <h3>{flipped ? "💡 Answer" : "❓ Question"}</h3>
+                                    <p>{flipped ? currentCard.answer : currentCard.question}</p>
+                                    <small>Click card to flip</small>
+                                </div>
                             </div>
                             <div className="flashcard-controls">
                                 <button
@@ -124,7 +163,13 @@ export default function AIFlashcardsSection() {
                                         setFlipped(false);
                                     }}
                                 >
-                                    Previous
+                                    ← Previous
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setFlipped((prev) => !prev)}
+                                >
+                                    🔄 Flip Card
                                 </button>
                                 <button
                                     type="button"
@@ -134,12 +179,12 @@ export default function AIFlashcardsSection() {
                                         setFlipped(false);
                                     }}
                                 >
-                                    Next
+                                    Next →
                                 </button>
                             </div>
                         </div>
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
         </section>
     );

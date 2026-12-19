@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { apiFetch } from "../services/api";
+import PageHeader from "./PageHeader";
 
 const QUESTION_PRESETS = [5, 10, 15, 20];
 
@@ -96,18 +97,15 @@ export default function QuizSection() {
     const currentQuestion = questions[currentIdx];
 
     return (
-        <section className="quiz" id="quiz">
-            <div className="section-heading">
-                <span>TEST YOUR KNOWLEDGE</span>
-                <h2>Dynamic Gemini AI Quiz 🧠</h2>
-                <p>
-                    Choose your subject, topic, difficulty, and exact number of questions
-                    (1 to 25) generated live by Google Gemini.
-                </p>
-            </div>
+        <section className="page-shell">
+            <PageHeader
+                badge="ADAPTIVE GEMINI QUIZ"
+                title="🧠 Dynamic AI Quiz"
+                subtitle="Configure subject, topic, difficulty, and exact number of questions (1–25) in an interactive arena."
+            />
 
-            <div className="quiz-test">
-                <form className="quiz-config-form" onSubmit={handleGenerateQuiz}>
+            <div className="workspace-split">
+                <form className="ai-tutor-card workspace-form quiz-config-form" onSubmit={handleGenerateQuiz}>
                     <div className="quiz-config-grid">
                         <div>
                             <label htmlFor="quiz-subject">Subject</label>
@@ -148,7 +146,7 @@ export default function QuizSection() {
                         type="text"
                         value={topic}
                         onChange={(e) => setTopic(e.target.value)}
-                        placeholder="e.g. Binary Search, Normalization, TCP/IP (leave blank for full subject)"
+                        placeholder="e.g. Binary Search, Normalization, TCP/IP"
                         maxLength={120}
                     />
 
@@ -182,107 +180,129 @@ export default function QuizSection() {
                         />
                     </div>
 
-                    <button
-                        type="submit"
-                        className="ai-action-btn full-width"
-                        disabled={loading}
-                    >
+                    <button type="submit" className="ai-action-btn full-width" disabled={loading}>
                         {loading
-                            ? `Generating ${questionCount} Questions with Gemini...`
-                            : `Generate ${questionCount}-Question Quiz`}
+                            ? `Generating ${questionCount} Questions...`
+                            : `Start ${questionCount}-Question Quiz →`}
                     </button>
+
+                    {error && <p className="form-message error">{error}</p>}
                 </form>
 
-                {error && <p className="form-message error">{error}</p>}
-
-                {questions.length > 0 && !finished && currentQuestion && (
-                    <div className="active-quiz-box">
-                        <div className="quiz-top">
-                            <span>
-                                Question {currentIdx + 1} / {questions.length}
-                            </span>
-                            <span>Score: {score}</span>
+                <div className="workspace-output-panel">
+                    {loading ? (
+                        <div className="workspace-placeholder">
+                            <div className="pulse-icon">🧠</div>
+                            <h3>Crafting {questionCount} Questions...</h3>
+                            <p>Google Gemini is generating custom MCQs and explanations.</p>
                         </div>
-
-                        <div className="quiz-question">
-                            <h3>{currentQuestion.question}</h3>
+                    ) : questions.length === 0 ? (
+                        <div className="workspace-placeholder">
+                            <div className="placeholder-emoji">🎯</div>
+                            <h3>Quiz Arena Ready</h3>
+                            <p>
+                                Configure your quiz on the left and click &ldquo;Start Quiz&rdquo; to
+                                begin testing your knowledge.
+                            </p>
                         </div>
-
-                        <div className="ai-quiz-options">
-                            {currentQuestion.options.map((option, idx) => {
-                                let stateClass = "";
-                                if (answered) {
-                                    if (idx === currentQuestion.answer) {
-                                        stateClass = "option-correct";
-                                    } else if (idx === selectedIdx) {
-                                        stateClass = "option-wrong";
-                                    }
-                                }
-                                return (
-                                    <button
-                                        key={idx}
-                                        type="button"
-                                        disabled={answered}
-                                        className={`ai-quiz-option ${stateClass}`}
-                                        onClick={() => handleSelectOption(idx)}
-                                    >
-                                        {option}
-                                    </button>
-                                );
-                            })}
-                        </div>
-
-                        {answered && (
-                            <>
-                                <div id="ai-quiz-feedback">
-                                    {selectedIdx === currentQuestion.answer
-                                        ? "✅ Correct! "
-                                        : `❌ Incorrect. Correct answer: ${
-                                              currentQuestion.options[currentQuestion.answer]
-                                          }. `}
-                                    {currentQuestion.explanation}
-                                </div>
+                    ) : finished ? (
+                        <div className="quiz-result">
+                            <h2>🎉 Quiz Completed!</h2>
+                            <h3>
+                                {score} / {questions.length}
+                            </h3>
+                            <p>
+                                Your Score: {Math.round((score / questions.length) * 100)}% (Synced to
+                                MongoDB)
+                            </p>
+                            <div className="quiz-result-actions">
                                 <button
                                     type="button"
-                                    id="next-btn"
-                                    onClick={handleNext}
+                                    className="retake-quiz-btn"
+                                    onClick={handleRetakeSameQuiz}
                                 >
-                                    {currentIdx + 1 === questions.length
-                                        ? "See Result →"
-                                        : "Next Question →"}
+                                    Retake This Quiz
                                 </button>
-                            </>
-                        )}
-                    </div>
-                )}
-
-                {finished && (
-                    <div className="quiz-result">
-                        <h2>🎉 Quiz Completed!</h2>
-                        <h3>
-                            {score} / {questions.length}
-                        </h3>
-                        <p>
-                            Your Score: {Math.round((score / questions.length) * 100)}%
-                        </p>
-                        <div className="quiz-result-actions">
-                            <button
-                                type="button"
-                                className="retake-quiz-btn"
-                                onClick={handleRetakeSameQuiz}
-                            >
-                                Retake This Quiz
-                            </button>
-                            <button
-                                type="button"
-                                className="secondary-btn auth-banner-btn"
-                                onClick={() => handleGenerateQuiz()}
-                            >
-                                New Gemini Quiz
-                            </button>
+                                <button
+                                    type="button"
+                                    className="secondary-btn auth-banner-btn"
+                                    onClick={() => handleGenerateQuiz()}
+                                >
+                                    Generate New Quiz
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                )}
+                    ) : (
+                        currentQuestion && (
+                            <div className="active-quiz-box no-top-border">
+                                <div className="quiz-top">
+                                    <span>
+                                        Question {currentIdx + 1} / {questions.length}
+                                    </span>
+                                    <span>Score: {score}</span>
+                                </div>
+
+                                <div className="mini-progress-track" style={{ marginBottom: "18px" }}>
+                                    <div
+                                        className="mini-progress-fill"
+                                        style={{
+                                            width: `${Math.round(
+                                                ((currentIdx + (answered ? 1 : 0)) / questions.length) *
+                                                    100
+                                            )}%`
+                                        }}
+                                    />
+                                </div>
+
+                                <div className="quiz-question">
+                                    <h3>{currentQuestion.question}</h3>
+                                </div>
+
+                                <div className="ai-quiz-options">
+                                    {currentQuestion.options.map((option, idx) => {
+                                        let stateClass = "";
+                                        if (answered) {
+                                            if (idx === currentQuestion.answer) {
+                                                stateClass = "option-correct";
+                                            } else if (idx === selectedIdx) {
+                                                stateClass = "option-wrong";
+                                            }
+                                        }
+                                        return (
+                                            <button
+                                                key={idx}
+                                                type="button"
+                                                disabled={answered}
+                                                className={`ai-quiz-option ${stateClass}`}
+                                                onClick={() => handleSelectOption(idx)}
+                                            >
+                                                {option}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                {answered && (
+                                    <>
+                                        <div id="ai-quiz-feedback">
+                                            {selectedIdx === currentQuestion.answer
+                                                ? "✅ Correct! "
+                                                : `❌ Incorrect. Correct answer: ${
+                                                      currentQuestion.options[currentQuestion.answer]
+                                                  }. `}
+                                            {currentQuestion.explanation}
+                                        </div>
+                                        <button type="button" id="next-btn" onClick={handleNext}>
+                                            {currentIdx + 1 === questions.length
+                                                ? "See Result →"
+                                                : "Next Question →"}
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        )
+                    )}
+                </div>
             </div>
         </section>
     );

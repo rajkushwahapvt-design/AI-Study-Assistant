@@ -1,8 +1,12 @@
 import React from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export default function Hero() {
+    const { openAuthModal } = useAuth();
+
     return (
-        <section className="hero">
+        <section className="hero compact-hero">
             <div className="hero-content">
                 <span className="badge">🤖 MERN + GEMINI AI LEARNING</span>
                 <h1>
@@ -10,16 +14,21 @@ export default function Hero() {
                     <span>Learn Faster.</span>
                 </h1>
                 <p>
-                    100% AI-driven subjects, adaptive quizzes, smart notes, flashcards,
-                    and personalized study plans powered by Google Gemini &amp; MongoDB.
+                    Interactive multi-page AI study workspaces for CS subjects, adaptive quizzes,
+                    flashcards, study plans, and cloud progress sync powered by Google Gemini &amp;
+                    MongoDB.
                 </p>
                 <div className="hero-buttons">
-                    <a href="#subjects" className="primary-btn">
-                        Explore AI Subjects →
-                    </a>
-                    <a href="#quiz" className="secondary-btn">
-                        Take Custom AI Quiz
-                    </a>
+                    <button
+                        type="button"
+                        className="primary-btn auth-banner-btn"
+                        onClick={() => openAuthModal("register")}
+                    >
+                        Get Started Free →
+                    </button>
+                    <Link to="/subjects" className="secondary-btn">
+                        Preview AI Subjects
+                    </Link>
                 </div>
             </div>
         </section>
